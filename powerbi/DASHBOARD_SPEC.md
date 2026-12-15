@@ -42,7 +42,7 @@ ticked.
 
 | Name | Type | Min | Max | Increment | Default |
 |---|---|---|---|---|---|
-| `Propensity Threshold` | Decimal number | 0 | 1 | 0.01 | 0.40 |
+| `Propensity Threshold` | Decimal number | 0 | 1 | 0.01 | 0.00 |
 | `Gross Margin %` | Decimal number | 0.10 | 0.90 | 0.01 | 0.65 |
 | `Horizon Months` | Whole number | 6 | 24 | 1 | 12 |
 
@@ -99,11 +99,12 @@ Cards, left to right: `Expected Margin at Risk`, `Targeted Customer Count`,
 - **Marker colour:** leave Legend empty and use **Format > Markers > Color > fx >
   Field value > `Target Colour`**. Red customers are targeted.
 - **Number of data points:** 10,000. The default is lower and would show a sample.
-- **Quadrant lines** (Analytics pane): an X-axis constant line set with **fx** to
-  `Propensity Threshold Value`, and an average line on the Y axis. If your version has
-  no **fx** option there, enter 0.40 and update it when the threshold changes.
+- **Quadrant lines** (Analytics pane): an average line on each axis.
+- **Threshold line** (Analytics pane): an X-axis constant line set with **fx** to
+  `Propensity Threshold Value`. At the default of 0.00 it sits on the left edge. If your
+  version has no **fx** option there, enter the value by hand when the threshold changes.
 
-| | Below threshold | At or above threshold |
+| | Below-average risk | Above-average risk |
 |---|---|---|
 | **Above-average charges** | Protect: high value, low risk | **Act first** |
 | **Below-average charges** | Leave alone | Low-cost offers only |
@@ -123,19 +124,19 @@ they were profitable. A falling "below threshold" bar means the threshold is too
 Clear all dropdown slicers, set the sliders, and compare. Everything should match to
 the cent.
 
-| Measure | 0.40 / 65% / 12 months | 0.00 / 65% / 12 months | 0.40 / 65% / 18 months |
+| Measure | 0.00 / 65% / 12 months (defaults) | 0.40 / 65% / 12 months | 0.40 / 65% / 18 months |
 |---|---:|---:|---:|
 | Expected Margin at Risk | $1,085,033.56 | $1,085,033.56 | $1,627,550.35 |
-| Targeted Customer Count | 1,702 | 3,162 | 1,797 |
-| Campaign Budget | $89,660.00 | $160,285.00 | $96,871.43 |
-| Campaign ROI % | 60.9% | 63.1% | 134.0% |
-| Targeted Net Value | $54,594.49 | $101,121.44 | $129,776.18 |
+| Targeted Customer Count | 3,162 | 1,702 | 1,797 |
+| Campaign Budget | $160,285.00 | $89,660.00 | $96,871.43 |
+| Campaign ROI % | 63.1% | 60.9% | 134.0% |
+| Targeted Net Value | $101,121.44 | $54,594.49 | $129,776.18 |
 | Blanket Net Value | $76,860.21 | $76,860.21 | $241,063.26 |
-| Incremental Value vs Blanket | -$22,265.71 | $24,261.23 | -$111,287.08 |
+| Incremental Value vs Blanket | $24,261.23 | -$22,265.71 | -$111,287.08 |
 
 If the totals are slightly off, check that `MonthlyCharges` and `Offer_Cost` are
 Decimal Number and not Fixed Decimal Number.
 
-Incremental value is negative at the default threshold. That is a finding, not an error:
-see "Reading the results" in the [README](../README.md). Offers stay as assigned in the
-CSV when the margin or horizon slider moves.
+Incremental value is negative at a 0.40 threshold. That is a finding, not an error: see
+"Reading the results" in the [README](../README.md). Offers stay as assigned in the CSV
+when the margin or horizon slider moves.
