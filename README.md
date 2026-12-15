@@ -82,3 +82,12 @@ $54,594 on a $89,660 budget, a 60.9% return. Three things matter when reading th
 
 The uplift figures are assumptions, not estimates from data. Run a randomised holdout
 test before committing budget.
+
+## License
+
+The code and documentation are released under the [MIT License](LICENSE).
+
+`data/processed/Scored_Telco_Customers.csv` is derived from the dataset in
+[IBM/telco-customer-churn-on-icp4d](https://github.com/IBM/telco-customer-churn-on-icp4d),
+which is licensed under [Apache 2.0](data/LICENSE-IBM-DATA). Changes: blank
+`TotalCharges` values were set to 0, and tenure, churn score and offer columns were added.
