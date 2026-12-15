@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+
+# Raw data cache: re-created and checksum-verified by src/fetch_data.py
+data/raw/*
+!data/raw/.gitkeep
+
+# Power BI local state
+*.pbix
+.pbi/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
