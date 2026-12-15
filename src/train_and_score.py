@@ -141,25 +141,42 @@ def evaluate_holdout(X: pd.DataFrame, y: pd.Series) -> dict[str, float]:
 # --------------------------------------------------------------------------- #
 # Next-best-offer rules
 # --------------------------------------------------------------------------- #
-def assign_offers(df: pd.DataFrame) -> pd.DataFrame:
-    """Assign one offer per customer. Rules are in priority order; first match wins."""
-    rules = [
-        (
-            (df["Contract"] == "Month-to-month") & (df["tenure"] >= 3),
-            OFFER_CONTRACT, 0.15 * df["MonthlyCharges"] * 12, 0.22,
-        ),
-        (
-            (df["InternetService"] == "Fiber optic")
-            & ((df["TechSupport"] == "No") | (df["OnlineSecurity"] == "No")),
-            OFFER_BUNDLE, 60.0, 0.14,
-        ),
-        (df["PaymentMethod"] == "Electronic check", OFFER_AUTOPAY, 25.0, 0.08),
-    ]  # fmt: skip
-    conditions = [rule[0] for rule in rules]
+def assign_offers(
+    df: pd.DataFrame,
+    gross_margin: float = GROSS_MARGIN,
+    horizon_months: int = HORIZON_MONTHS,
+) -> pd.DataFrame:
+    """Give each customer the eligible offer with the highest expected net value.
+
+    Net value is saved margin less offer cost, at the given margin and horizon. Ties
+    go to the offer listed first. A customer whose eligible offers all lose money
+    still gets the best of them; the ROI test keeps them out of the targeted campaign.
+    """
+    month_to_month = (df["Contract"] == "Month-to-month") & (df["tenure"] >= 3)
+    unprotected_fiber = (df["InternetService"] == "Fiber optic") & (
+        (df["TechSupport"] == "No") | (df["OnlineSecurity"] == "No")
+    )
+    electronic_check = df["PaymentMethod"] == "Electronic check"
+    offers = [  # name, eligibility, cost, uplift
+        (OFFER_CONTRACT, month_to_month, 0.15 * df["MonthlyCharges"] * 12, 0.22),
+        (OFFER_BUNDLE, unprotected_fiber, 60.0, 0.14),
+        (OFFER_AUTOPAY, electronic_check, 25.0, 0.08),
+    ]
+    margin = df["MonthlyCharges"] * gross_margin * horizon_months
+    net_values = np.column_stack(
+        [
+            np.where(eligible, margin * np.minimum(uplift, df["Churn_Prob"]) - cost, -np.inf)
+            for _, eligible, cost, uplift in offers
+        ]
+    )
+    best = net_values.argmax(axis=1)
+    has_offer = np.isfinite(net_values).any(axis=1)
+    chosen = [has_offer & (best == i) for i in range(len(offers))]
+
     out = df.copy()
-    out["Assigned_NBO"] = np.select(conditions, [r[1] for r in rules], OFFER_NONE)
-    out["Offer_Cost"] = np.select(conditions, [r[2] for r in rules], 0.0).round(4)
-    out["Expected_Uplift"] = np.select(conditions, [r[3] for r in rules], 0.0)
+    out["Assigned_NBO"] = np.select(chosen, [o[0] for o in offers], OFFER_NONE)
+    out["Offer_Cost"] = np.select(chosen, [o[2] for o in offers], 0.0).round(4)
+    out["Expected_Uplift"] = np.select(chosen, [o[3] for o in offers], 0.0)
     return out
 
 
@@ -250,7 +267,7 @@ def main() -> None:
     # much that flatters the campaign numbers.
     folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
     oof_prob = cross_val_predict(build_model(), X, y, cv=folds, method="predict_proba")[:, 1]
-    scored_oof = scored.assign(Churn_Prob=clip_probability(oof_prob))
+    scored_oof = assign_offers(df.assign(Churn_Prob=clip_probability(oof_prob)))
 
     export_columns = [
         *raw.columns, "Tenure_Bucket", "Churn_Prob",

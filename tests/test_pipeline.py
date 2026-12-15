@@ -100,22 +100,23 @@ def test_cleaning_fills_new_customers_with_zero(raw):
 
 
 # --- Offer rules ----------------------------------------------------------- #
+CONTRACT_ONLY = {"InternetService": "DSL", "PaymentMethod": "Mailed check"}
+
+
 @pytest.mark.parametrize(
     ("overrides", "offer", "cost", "uplift"),
     [
-        # Qualifies for all three offers: the contract rule has priority.
-        ({}, OFFER_CONTRACT, 180.0, 0.22),
-        ({"tenure": 3}, OFFER_CONTRACT, 180.0, 0.22),
-        ({"tenure": 2}, OFFER_BUNDLE, 60.0, 0.14),
-        ({"tenure": 2, "TechSupport": "Yes"}, OFFER_BUNDLE, 60.0, 0.14),
-        ({"tenure": 2, "TechSupport": "Yes", "OnlineSecurity": "Yes"}, OFFER_AUTOPAY, 25.0, 0.08),
-        ({"Contract": "One year", "InternetService": "DSL"}, OFFER_AUTOPAY, 25.0, 0.08),
-        (
-            {"Contract": "Two year", "InternetService": "No", "PaymentMethod": "Mailed check"},
-            OFFER_NONE, 0.0, 0.0,
-        ),
+        # Eligible for all three. Net values: contract -8.40, bundle 49.20, credit 37.40.
+        ({}, OFFER_BUNDLE, 60.0, 0.14),
+        # At low risk the saving is capped, so the cheapest offer wins.
+        ({"Churn_Prob": 0.05}, OFFER_AUTOPAY, 25.0, 0.08),
+        ({"TechSupport": "Yes"}, OFFER_BUNDLE, 60.0, 0.14),
+        ({"TechSupport": "Yes", "OnlineSecurity": "Yes"}, OFFER_AUTOPAY, 25.0, 0.08),
+        # Only the contract upgrade is open, from tenure 3: assigned despite losing money.
+        ({**CONTRACT_ONLY, "tenure": 3}, OFFER_CONTRACT, 180.0, 0.22),
+        ({**CONTRACT_ONLY, "tenure": 2}, OFFER_NONE, 0.0, 0.0),
     ],
-)  # fmt: skip
+)
 def test_offer_rules(overrides, offer, cost, uplift):
     customer = {
         "Contract": "Month-to-month",
@@ -125,11 +126,21 @@ def test_offer_rules(overrides, offer, cost, uplift):
         "OnlineSecurity": "No",
         "PaymentMethod": "Electronic check",
         "MonthlyCharges": 100.0,
+        "Churn_Prob": 0.5,
     }
     row = assign_offers(pd.DataFrame([customer | overrides])).iloc[0]
     assert row["Assigned_NBO"] == offer
     assert row["Offer_Cost"] == pytest.approx(cost)
     assert row["Expected_Uplift"] == pytest.approx(uplift)
+
+
+def test_longer_horizon_favours_contract_upgrade(scored):
+    """Assignment depends on the horizon, so scores are only optimal at the defaults."""
+    upgrades = [
+        (assign_offers(scored, horizon_months=h)["Assigned_NBO"] == OFFER_CONTRACT).sum()
+        for h in (12, 24)
+    ]
+    assert upgrades[1] > upgrades[0]
 
 
 # --- Campaign economics ---------------------------------------------------- #

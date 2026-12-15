@@ -38,7 +38,7 @@ pytest
 
 The exported scores come from a model refitted on all customers, so they are in-sample
 and slightly optimistic. The summary therefore repeats the campaign on out-of-fold
-scores. The result barely moves: $9,480 net value against $9,414.
+scores. The result barely moves: $54,663 net value against $54,594.
 
 ## Connect Power BI
 
@@ -56,24 +56,29 @@ been run in Power BI Desktop, so do that reconciliation before relying on the re
 Uplift is an absolute drop in churn probability: 0.22 means 22 percentage points. It is
 capped at the customer's own churn probability, which cannot fall below zero.
 
-Offer rules run in order and the first match wins: contract upgrade, then tech and
-security bundle, then auto-pay credit.
+Each customer is assigned the eligible offer with the highest net value at a 65% margin
+over 12 months. If every eligible offer loses money, they keep the best of them, so the
+blanket campaign still covers everyone eligible.
+
+The assignment is fixed in the CSV. Moving the Power BI margin or horizon sliders
+revalues the assigned offers but does not choose new ones. To optimise for other
+settings, change `GROSS_MARGIN` and `HORIZON_MONTHS` in `src/train_and_score.py`, rerun
+it and refresh Power BI.
 
 ## Reading the results
 
-At the defaults (0.40 threshold, 65% margin, 12 months), targeting 438 customers nets
-$9,414, against a $7,507 loss for the blanket campaign. Three things drive that result:
+At the defaults (0.40 threshold, 65% margin, 12 months), targeting 1,702 customers nets
+$54,594 on a $89,660 budget, a 60.9% return. Three things matter when reading that:
 
-1. **The contract upgrade never pays back at the defaults.** It costs 1.80x the monthly
-   charge and saves 1.716x. None of the 3,041 customers assigned it are targeted,
-   although they hold $712,517 of the $1,085,034 margin at risk. It breaks even at 12.6
-   months, or at a 68.2% margin.
-2. **Blanket wins at longer horizons.** At 18 months it nets $216,590 against $113,943.
-   Uplift does not grow with churn risk, so a probability threshold mostly removes
-   customers who would have been profitable. At 12 months, a threshold of zero nets
-   $34,088.
-3. **Rule order costs money.** Giving each customer at or above the threshold their most
-   valuable eligible offer would net $54,594 instead of $9,414.
+1. **The 0.40 threshold is too high.** The blanket campaign nets $76,860, which is $22,266
+   more. Uplift does not grow with churn risk, so the threshold mostly removes customers
+   who would have been profitable. With a threshold of zero, the ROI test alone selects
+   3,162 customers and nets $101,121, beating both.
+2. **The contract upgrade never pays back at the defaults.** It costs 1.80x the monthly
+   charge and saves at most 1.716x. The 979 customers assigned it have no better eligible
+   offer, and none are targeted. It breaks even at 12.6 months, or at a 68.2% margin.
+3. **Longer horizons favour wider campaigns.** At 18 months, with the same assignments,
+   blanket nets $241,063 and targeting nets $129,776.
 
 The uplift figures are assumptions, not estimates from data. Run a randomised holdout
 test before committing budget.

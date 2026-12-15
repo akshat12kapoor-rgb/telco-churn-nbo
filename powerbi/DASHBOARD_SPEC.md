@@ -126,15 +126,16 @@ the cent.
 | Measure | 0.40 / 65% / 12 months | 0.00 / 65% / 12 months | 0.40 / 65% / 18 months |
 |---|---:|---:|---:|
 | Expected Margin at Risk | $1,085,033.56 | $1,085,033.56 | $1,627,550.35 |
-| Targeted Customer Count | 438 | 1,141 | 1,797 |
-| Targeted Net Value | $9,414.24 | $34,088.31 | $113,942.54 |
-| Blanket Net Value | -$7,507.29 | -$7,507.29 | $216,590.41 |
-| Incremental Value vs Blanket | $16,921.53 | $41,595.60 | -$102,647.87 |
-
-At the defaults, `Campaign Budget` is $22,920.00 and `Campaign ROI %` is 41.1%.
+| Targeted Customer Count | 1,702 | 3,162 | 1,797 |
+| Campaign Budget | $89,660.00 | $160,285.00 | $96,871.43 |
+| Campaign ROI % | 60.9% | 63.1% | 134.0% |
+| Targeted Net Value | $54,594.49 | $101,121.44 | $129,776.18 |
+| Blanket Net Value | $76,860.21 | $76,860.21 | $241,063.26 |
+| Incremental Value vs Blanket | -$22,265.71 | $24,261.23 | -$111,287.08 |
 
 If the totals are slightly off, check that `MonthlyCharges` and `Offer_Cost` are
 Decimal Number and not Fixed Decimal Number.
 
-The large jump between 12 and 18 months is expected. See "Reading the results" in the
-[README](../README.md).
+Incremental value is negative at the default threshold. That is a finding, not an error:
+see "Reading the results" in the [README](../README.md). Offers stay as assigned in the
+CSV when the margin or horizon slider moves.

@@ -8,22 +8,22 @@
   },
   "campaign": {
     "expected_margin_at_risk": 1085033.56450749,
-    "targeted_customers": 438,
-    "campaign_budget": 22920.0,
-    "targeted_net_value": 9414.237000000005,
-    "campaign_roi": 0.41074332460733004,
+    "targeted_customers": 1702,
+    "campaign_budget": 89660.0,
+    "targeted_net_value": 54594.494800000015,
+    "campaign_roi": 0.6089058086103057,
     "blanket_customers": 4497,
-    "blanket_net_value": -7507.294852779978,
-    "incremental_value": 16921.531852779983
+    "blanket_net_value": 76860.20543662002,
+    "incremental_value": -22265.710636620002
   },
   "campaign_out_of_fold": {
     "expected_margin_at_risk": 1087578.58332357,
-    "targeted_customers": 439,
-    "campaign_budget": 22980.0,
-    "targeted_net_value": 9480.394200000002,
-    "campaign_roi": 0.4125497911227155,
+    "targeted_customers": 1705,
+    "campaign_budget": 89840.0,
+    "targeted_net_value": 54662.76880000002,
+    "campaign_roi": 0.6084457791629566,
     "blanket_customers": 4497,
-    "blanket_net_value": -7190.647315209978,
-    "incremental_value": 16671.04151520998
+    "blanket_net_value": 77221.37903611004,
+    "incremental_value": -22558.61023611002
   }
 }
