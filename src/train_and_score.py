@@ -31,7 +31,7 @@ METRICS_PATH = PROJECT_ROOT / "data" / "processed" / "model_metrics.json"
 SEED = 42
 
 # Defaults of the three Power BI What-If parameters.
-THRESHOLD = 0.0
+THRESHOLD = 0.40
 GROSS_MARGIN = 0.65
 HORIZON_MONTHS = 12
 

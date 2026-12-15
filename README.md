@@ -38,7 +38,7 @@ pytest
 
 The exported scores come from a model refitted on all customers, so they are in-sample
 and slightly optimistic. The summary therefore repeats the campaign on out-of-fold
-scores. The result barely moves: $101,407 net value against $101,121.
+scores. The result barely moves: $54,663 net value against $54,594.
 
 ## Connect Power BI
 
@@ -67,19 +67,18 @@ it and refresh Power BI.
 
 ## Reading the results
 
-At the defaults (zero threshold, 65% margin, 12 months), targeting 3,162 customers nets
-$101,121 on a $160,285 budget, a 63.1% return. That is $24,261 more than the blanket
-campaign. Three things matter when reading that:
+At the defaults (0.40 threshold, 65% margin, 12 months), targeting 1,702 customers nets
+$54,594 on a $89,660 budget, a 60.9% return. Three things matter when reading that:
 
-1. **Raising the threshold loses money.** At zero, the ROI test alone decides who is
-   targeted. At 0.40 the campaign nets $54,594, less than the blanket campaign's $76,860.
-   Uplift does not grow with churn risk, so a threshold mostly removes customers who
-   would have been profitable.
+1. **The 0.40 threshold is too high.** The blanket campaign nets $76,860, which is $22,266
+   more. Uplift does not grow with churn risk, so the threshold mostly removes customers
+   who would have been profitable. With a threshold of zero, the ROI test alone selects
+   3,162 customers and nets $101,121, beating both.
 2. **The contract upgrade never pays back at the defaults.** It costs 1.80x the monthly
    charge and saves at most 1.716x. The 979 customers assigned it have no better eligible
    offer, and none are targeted. It breaks even at 12.6 months, or at a 68.2% margin.
-3. **Longer horizons make a threshold costlier.** At 18 months and a 0.40 threshold, with
-   the same assignments, blanket nets $241,063 and targeting nets $129,776.
+3. **Longer horizons favour wider campaigns.** At 18 months, with the same assignments,
+   blanket nets $241,063 and targeting nets $129,776.
 
 The uplift figures are assumptions, not estimates from data. Run a randomised holdout
 test before committing budget.
