@@ -1,0 +1,207 @@
+// =============================================================================
+// Telco Churn & Next-Best-Offer: DAX definitions
+//
+// Paste ONE definition at a time into the Power BI formula bar. Definitions are
+// in dependency order. Each is marked [TABLE] (Modeling > New table) or
+// [MEASURE] (Modeling > New measure).
+//
+// The logic mirrors campaign_economics() in src/train_and_score.py.
+// =============================================================================
+
+
+// =============================================================================
+// 1. WHAT-IF PARAMETERS
+//    Create each with Modeling > New parameter > Numeric range, using the
+//    settings shown. That gives the slicer its single-value slider. Power BI
+//    writes the [TABLE] formula itself; it is listed here for reference. Then
+//    replace the generated "... Value" measure with the version below.
+// =============================================================================
+
+// [TABLE] Decimal number, min 0, max 1, increment 0.01, default 0.40
+Propensity Threshold = GENERATESERIES(0, 1, 0.01)
+
+// [MEASURE] ROUND removes the floating-point drift in generated steps, so that
+// 0.40 compares as exactly 0.40.
+Propensity Threshold Value =
+ROUND(SELECTEDVALUE('Propensity Threshold'[Propensity Threshold], 0.40), 2)
+
+
+// [TABLE] Decimal number, min 0.10, max 0.90, increment 0.01, default 0.65
+Gross Margin % = GENERATESERIES(0.10, 0.90, 0.01)
+
+// [MEASURE]
+Gross Margin % Value =
+ROUND(SELECTEDVALUE('Gross Margin %'[Gross Margin %], 0.65), 2)
+
+
+// [TABLE] Whole number, min 6, max 24, increment 1, default 12
+Horizon Months = GENERATESERIES(6, 24, 1)
+
+// [MEASURE]
+Horizon Months Value =
+SELECTEDVALUE('Horizon Months'[Horizon Months], 12)
+
+
+// =============================================================================
+// 2. BASE MEASURES
+// =============================================================================
+
+// [MEASURE] Format: whole number
+Customer Count = COUNTROWS(Fact_Churn_Score)
+
+// [MEASURE] Format: percentage
+Average Churn Probability = AVERAGE(Fact_Churn_Score[Churn_Prob])
+
+// [MEASURE] Format: percentage. Compare with the measure above to check calibration.
+Actual Churn Rate = AVERAGE(Fact_Churn_Score[Churn_Actual])
+
+// [MEASURE] Format: currency.
+// EMaR: gross margin expected to be lost to churn over the horizon, before any
+// intervention.
+Expected Margin at Risk =
+VAR MarginFactor = [Gross Margin % Value] * [Horizon Months Value]
+RETURN
+    SUMX(
+        Fact_Churn_Score,
+        Fact_Churn_Score[Churn_Prob] * Fact_Churn_Score[MonthlyCharges] * MarginFactor
+    )
+
+// [MEASURE] Format: currency.
+// Gross margin retained if every customer in context received their offer, before
+// offer cost. Expected_Uplift is an absolute cut in churn probability (delta P),
+// capped at Churn_Prob because a probability cannot fall below zero.
+Expected Saved Margin =
+VAR MarginFactor = [Gross Margin % Value] * [Horizon Months Value]
+RETURN
+    SUMX(
+        Fact_Churn_Score,
+        MIN(Fact_Churn_Score[Expected_Uplift], Fact_Churn_Score[Churn_Prob])
+            * Fact_Churn_Score[MonthlyCharges] * MarginFactor
+    )
+
+
+// =============================================================================
+// 3. TARGETED CAMPAIGN
+//    Parameter values are read into variables before iterating, so they are
+//    evaluated once and not once per customer.
+// =============================================================================
+
+// [MEASURE] Format: whole number.
+// Customer-level flag: 1 = targeted, 0 = not targeted. Blank at any level above a
+// single customer; use Targeted Customer Count for totals.
+Is Targeted =
+VAR Prob = SELECTEDVALUE(Fact_Churn_Score[Churn_Prob])
+VAR Cost = SELECTEDVALUE(Fact_Churn_Score[Offer_Cost])
+RETURN
+    IF(
+        HASONEVALUE(Fact_Churn_Score[customerID]),
+        IF(Prob >= [Propensity Threshold Value] && [Expected Saved Margin] > Cost, 1, 0)
+    )
+
+// [MEASURE] Format: whole number
+Targeted Customer Count =
+VAR Threshold = [Propensity Threshold Value]
+VAR MarginFactor = [Gross Margin % Value] * [Horizon Months Value]
+RETURN
+    COUNTROWS(
+        FILTER(
+            Fact_Churn_Score,
+            Fact_Churn_Score[Churn_Prob] >= Threshold
+                && MIN(Fact_Churn_Score[Expected_Uplift], Fact_Churn_Score[Churn_Prob])
+                    * Fact_Churn_Score[MonthlyCharges] * MarginFactor
+                    > Fact_Churn_Score[Offer_Cost]
+        )
+    ) + 0
+
+// [MEASURE] Format: currency. Total offer cost for targeted customers.
+Campaign Budget =
+VAR Threshold = [Propensity Threshold Value]
+VAR MarginFactor = [Gross Margin % Value] * [Horizon Months Value]
+RETURN
+    SUMX(
+        Fact_Churn_Score,
+        VAR Cost = Fact_Churn_Score[Offer_Cost]
+        VAR Saved =
+            MIN(Fact_Churn_Score[Expected_Uplift], Fact_Churn_Score[Churn_Prob])
+                * Fact_Churn_Score[MonthlyCharges] * MarginFactor
+        RETURN
+            IF(Fact_Churn_Score[Churn_Prob] >= Threshold && Saved > Cost, Cost, 0)
+    )
+
+// [MEASURE] Format: currency. Saved margin less offer cost, targeted customers only.
+Targeted Net Value =
+VAR Threshold = [Propensity Threshold Value]
+VAR MarginFactor = [Gross Margin % Value] * [Horizon Months Value]
+RETURN
+    SUMX(
+        Fact_Churn_Score,
+        VAR Cost = Fact_Churn_Score[Offer_Cost]
+        VAR Saved =
+            MIN(Fact_Churn_Score[Expected_Uplift], Fact_Churn_Score[Churn_Prob])
+                * Fact_Churn_Score[MonthlyCharges] * MarginFactor
+        RETURN
+            IF(Fact_Churn_Score[Churn_Prob] >= Threshold && Saved > Cost, Saved - Cost, 0)
+    )
+
+
+// =============================================================================
+// 4. BLANKET CAMPAIGN AND COMPARISON
+// =============================================================================
+
+// [MEASURE] Format: currency.
+// Every eligible customer gets their offer, ignoring the threshold and the ROI
+// test. "No Offer" customers have zero uplift and zero cost, so they add nothing.
+Blanket Net Value =
+[Expected Saved Margin] - SUM(Fact_Churn_Score[Offer_Cost])
+
+// [MEASURE] Format: currency. Positive = targeting beats blanket.
+Incremental Value vs Blanket =
+[Targeted Net Value] - [Blanket Net Value]
+
+// [MEASURE] Format: percentage. Net return per dollar of offer cost.
+Campaign ROI % =
+DIVIDE([Targeted Net Value], [Campaign Budget])
+
+
+// =============================================================================
+// 5. VISUAL HELPERS
+// =============================================================================
+
+// [TABLE] Disconnected axis for the waterfall chart. Create no relationships to
+// it, and set Step to sort by Step_Sort.
+Value Bridge =
+DATATABLE(
+    "Step", STRING,
+    "Step_Sort", INTEGER,
+    {
+        { "Blanket", 1 },
+        { "Drop: below threshold", 2 },
+        { "Drop: fails ROI test", 3 }
+    }
+)
+
+// [MEASURE] Format: currency.
+// The three steps sum to Targeted Net Value, so the waterfall's automatic Total
+// bar is the targeted campaign. A drop step is positive when the customers it
+// removes were losing money, and negative when they were profitable.
+Value Bridge Amount =
+VAR Threshold = [Propensity Threshold Value]
+VAR BelowThreshold =
+    CALCULATE(
+        [Blanket Net Value],
+        KEEPFILTERS(Fact_Churn_Score[Churn_Prob] < Threshold)
+    )
+VAR Blanket = [Blanket Net Value]
+VAR Targeted = [Targeted Net Value]
+RETURN
+    SWITCH(
+        SELECTEDVALUE('Value Bridge'[Step]),
+        "Blanket", Blanket,
+        "Drop: below threshold", 0 - BelowThreshold,
+        "Drop: fails ROI test", Targeted - Blanket + BelowThreshold,
+        Targeted
+    )
+
+// [MEASURE] Text. Conditional marker colour for the scatter plot.
+Target Colour =
+IF([Is Targeted] = 1, "#D1495B", "#B8BEC7")
