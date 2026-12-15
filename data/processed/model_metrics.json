@@ -1,0 +1,29 @@
+{
+  "holdout": {
+    "roc_auc": 0.8481438425172441,
+    "brier": 0.13474966764891272,
+    "brier_baseline": 0.1949799619120813,
+    "mean_predicted": 0.26618888573456356,
+    "actual_rate": 0.2654364797728886
+  },
+  "campaign": {
+    "expected_margin_at_risk": 1085033.56450749,
+    "targeted_customers": 438,
+    "campaign_budget": 22920.0,
+    "targeted_net_value": 9414.237000000005,
+    "campaign_roi": 0.41074332460733004,
+    "blanket_customers": 4497,
+    "blanket_net_value": -7507.294852779978,
+    "incremental_value": 16921.531852779983
+  },
+  "campaign_out_of_fold": {
+    "expected_margin_at_risk": 1087578.58332357,
+    "targeted_customers": 439,
+    "campaign_budget": 22980.0,
+    "targeted_net_value": 9480.394200000002,
+    "campaign_roi": 0.4125497911227155,
+    "blanket_customers": 4497,
+    "blanket_net_value": -7190.647315209978,
+    "incremental_value": 16671.04151520998
+  }
+}
